@@ -10,6 +10,7 @@ node = "24.19.0"
 pnpm = "11.21.0"
 rust = "1.98.0"
 uv = "0.13.7"
+"cargo:cargo-audit" = "0.23.0"   # checks api/Cargo.lock against the RustSec advisory database (mise run audit)
 python = "3.13"   # the pipeline's interpreter; uv creates pipeline/.venv from it
 
 # ---- setup ---------------------------------------------------------------------------------------
@@ -62,6 +63,11 @@ run = "api/target/release/firecal-api"
 [tasks."deploy:files"]
 description = "Write .dockerignore and .gcloudignore for the image build from gold/CURRENT (run before every build)"
 run = "scripts/deploy-files.sh"
+
+[tasks.audit]
+description = "Check the API's Rust dependencies for known vulnerabilities (RustSec)"
+dir = "api"
+run = "cargo audit"
 
 # ---- web -----------------------------------------------------------------------------------------
 
