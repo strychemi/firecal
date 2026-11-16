@@ -34,7 +34,7 @@ from .config import Config, connect
 AI_DISCLOSURE = (
     "Produced by the firecal pipeline, whose code was written with AI assistance (Claude Code, by Anthropic) "
     "at the team's direction; the team set the goals, made the decisions and checked the results. "
-    "Every session is recorded in AI_LOG.md: https://github.com/strychemi/firecal/blob/main/AI_LOG.md"
+    "Sessions up to the Space Apps submission are recorded in AI_LOG.md: https://github.com/strychemi/firecal/blob/main/AI_LOG.md"
 )
 
 

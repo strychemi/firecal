@@ -107,11 +107,11 @@ flowchart LR
 | [PREREGISTRATION.md](PREREGISTRATION.md) | Rules for judging any change to the method, fixed in advance |
 | [docs/api.md](docs/api.md) | API contract |
 | [docs/running.md](docs/running.md) | Full setup, checks and deployment |
-| [AI_LOG.md](AI_LOG.md) | How AI tools were used, session by session |
+| [AI_LOG.md](AI_LOG.md) | How AI tools were used, session by session, through the submission |
 
 ## AI use
 
-This project's code, documentation, tests and analysis were written with AI assistance (Claude Code, by Anthropic), and the published data is produced by that code. The team set the goals, made the decisions and checked the results. Every session is recorded in [AI_LOG.md](AI_LOG.md); the app says so in its Methods panel and in the page's `ai-disclosure` metadata.
+This project's code, documentation, tests and analysis were written with AI assistance (Claude Code, by Anthropic), and the published data is produced by that code. The team set the goals, made the decisions and checked the results. Every session up to the submission is recorded in [AI_LOG.md](AI_LOG.md), and later commits carry a `Co-Authored-By` line; the app says so in its Methods panel and in the page's `ai-disclosure` metadata.
 
 ## Credits
 

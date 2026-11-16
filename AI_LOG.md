@@ -1,6 +1,6 @@
 # AI-use log
 
-The Space Apps rules ask every team to describe how it used AI. This file records what AI tools did in this project, what people decided, and where AI output was wrong and corrected. New entries go at the bottom of the log. Times are UTC.
+The Space Apps rules ask every team to describe how it used AI. This file records what AI tools did in this project, what people decided, and where AI output was wrong and corrected. Times are UTC. The log covers the project through the Space Apps submission (15 November 2026) and is not kept after that; later commits written with AI help still carry a `Co-Authored-By` line.
 
 ## Tools
 
