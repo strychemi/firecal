@@ -132,12 +132,25 @@ The sample is real FIRMS rows for a small box near the Paraná Delta, including 
 
 One image holds the API, the built frontend and the current published data for both data sets; the `APP` environment variable picks which one a container serves (`global` is the live app; `argentina` also works). `.gcloudignore` uploads only the files the `Dockerfile` copies (no `.env`, no raw data). `mise run deploy:files` writes both ignore files from the versions `gold/CURRENT` names; run it before every build. The build fails if they disagree.
 
+Once per project (needs billing linked):
+
+```bash
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+gcloud artifacts repositories create firecal --repository-format=docker --location=us-central1
+gcloud projects add-iam-policy-binding PROJECT \
+    --member=serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com --role=roles/cloudbuild.builds.builder
+gcloud iam service-accounts create firecal-run --display-name="firecal Cloud Run runtime (no roles)"
+```
+
+Each deploy:
+
 ```bash
 mise run web:build
 mise run deploy:files
 gcloud builds submit --tag us-central1-docker.pkg.dev/PROJECT/firecal/app:TAG --machine-type=e2-highcpu-32 .
 gcloud run deploy firecal --image=us-central1-docker.pkg.dev/PROJECT/firecal/app:TAG --region=us-central1 \
-    --memory=4Gi --cpu=2 --cpu-boost --max-instances=2 --set-env-vars=APP=global --allow-unauthenticated
+    --memory=4Gi --cpu=2 --cpu-boost --max-instances=2 --set-env-vars=APP=global --allow-unauthenticated \
+    --service-account=firecal-run@PROJECT.iam.gserviceaccount.com
 ```
 
-On a new project, Cloud Build runs as the default compute service account, which needs the Cloud Build Service Account role (`roles/cloudbuild.builds.builder`) to read its source and push the image.
+On a new project, Cloud Build runs as the default compute service account, which needs the Cloud Build Service Account role (granted above) to read its source and push the image. The service itself runs as `firecal-run`, a service account with no roles, so the running app cannot use the build's permissions. The container runs as an unprivileged user and only reads its files.

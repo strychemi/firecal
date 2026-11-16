@@ -22,6 +22,9 @@ COPY data/gold /app/argentina/data/gold
 RUN for g in /app/data/global/gold /app/argentina/data/gold; do \
         test -f "$g/$(cat $g/CURRENT)/manifest.json" || { echo "$g/CURRENT names a version not in the image"; exit 1; }; \
     done
+# Run as an unprivileged user; it only reads the files above.
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin firecal
+USER firecal
 ENV APP=global FIRECAL_WEB=/app/web PORT=8080
 EXPOSE 8080
 CMD ["sh", "-c", "FIRECAL_ROOT=/app/$APP FIRECAL_BIND=0.0.0.0:$PORT exec /app/firecal-api"]
