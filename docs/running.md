@@ -142,7 +142,7 @@ gcloud projects add-iam-policy-binding PROJECT \
 gcloud iam service-accounts create firecal-run --display-name="firecal Cloud Run runtime (no roles)"
 ```
 
-Each deploy:
+Each deploy (if the Cloud Build role was removed from the compute account between builds, grant it again first with the `add-iam-policy-binding` line above):
 
 ```bash
 mise run web:build
