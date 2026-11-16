@@ -85,7 +85,7 @@ SvelteKit static build (served by the same Rust binary) ── MapLibre map + ch
 | `misses.parquet` | 80 % ranges from leave-one-year-out misses `ln(V / V̂)`: one table per size of area (res-4 cell, res-3 cell, 2° block, study area) with its typical area, 5 bins of predicted count each (`PREREGISTRATION.md` §7). |
 | `hotspots.parquet` | Filtered hotspot rows with their level 4–6 hexagons and an `in_calendar` flag, for the CSV export. Prototype: one file (161 MB for Argentina); split by year and coarse parent hexagon before going global. |
 | `model.json`, `validation.json` | Multipliers and test results, shown on the methods page. |
-| `manifest.json` | Data version, coverage dates (including `through`, the last day with data, and `in_progress`), satellites and outages filled, input file checksums, model version. |
+| `manifest.json` | Data version, coverage dates (including `through`, the last day with data, and `in_progress`), satellites and outages filled, input file checksums, model version, and `ai_disclosure` (the data was produced by AI-assisted code; see `AI_LOG.md`). |
 
 `source` is one of `terra_harmonized`, `aqua_harmonized`, `viirs` (S-NPP, or NOAA-20 as its successor).
 

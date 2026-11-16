@@ -13,7 +13,8 @@ hotspots.parquet            cell4/5/6, lat, lon, acq_utc, local_date, sat, dn, c
                             (not with [api] hotspot_export = false)
 mtd_res{4,5,6}.parquet      cell, year, value: days 1..D of the in-progress month, in every year
                             (only when the series ends partway through a month)
-manifest.json               version, coverage, eras, through, in_progress, gaps, continents, row counts, input fingerprint
+manifest.json               version, coverage, eras, through, in_progress, gaps, continents, row counts, input fingerprint,
+                            and the AI disclosure (ai_disclosure)
 
 Continents: the global run fits each continent separately (model.json `continents`), and every cell-day takes
 its own continent's multiplier. Argentina is one continent, "study_area". A continent without a fitted model
@@ -28,6 +29,13 @@ import json
 import shutil
 
 from .config import Config, connect
+
+# Space Apps asks AI-made data to say so in its metadata, not only in the text.
+AI_DISCLOSURE = (
+    "Produced by the firecal pipeline, whose code was written with AI assistance (Claude Code, by Anthropic) "
+    "at the team's direction; the team set the goals, made the decisions and checked the results. "
+    "Every session is recorded in AI_LOG.md: https://github.com/strychemi/firecal/blob/main/AI_LOG.md"
+)
 
 
 def next_version(gold) -> str:
@@ -300,6 +308,8 @@ def run(cfg: Config) -> None:
         "model": {"calibration_years": model["calibration_years"], "shrinkage_k": model["shrinkage_k"],
                   "stratum_resolution": sr},
         "inputs_sha256": fingerprint(cfg),
+        # Space Apps asks for AI-made code and data to say so in their metadata, not only in the text.
+        "ai_disclosure": AI_DISCLOSURE,
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     (gold / "CURRENT").write_text(version + "\n")
