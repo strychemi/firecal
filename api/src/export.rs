@@ -27,7 +27,10 @@ pub enum ExportError {
     TooMany(u64, usize),
     /// No hotspots.parquet was published (the global run).
     Unavailable,
+    /// The request is invalid; the message says why and goes back to the client.
     Bad(anyhow::Error),
+    /// Something failed on the server (DuckDB, a file, the published data); logged, not shown to the client.
+    Internal(anyhow::Error),
 }
 
 impl From<anyhow::Error> for ExportError {
@@ -38,7 +41,7 @@ impl From<anyhow::Error> for ExportError {
 
 impl From<duckdb::Error> for ExportError {
     fn from(e: duckdb::Error) -> Self {
-        ExportError::Bad(e.into())
+        ExportError::Internal(e.into())
     }
 }
 
@@ -94,7 +97,7 @@ pub fn export(data: &Data, presets: &[Preset], max_hex: usize, max_rows: usize, 
     }
     let path = data.dir.join("hotspots.parquet");
     if !path.exists() {
-        return Err(anyhow::anyhow!("this data version has no hotspot file; re-run the publish step").into());
+        return Err(ExportError::Internal(anyhow::anyhow!("this data version has no hotspot file; re-run the publish step")));
     }
     let from_where = format!(
         "FROM read_parquet('{}') h JOIN sel ON h.cell{res} = sel.cell \
@@ -118,7 +121,7 @@ pub fn export(data: &Data, presets: &[Preset], max_hex: usize, max_rows: usize, 
     while let Some(r) = rows.next()? {
         let cell: u64 = r.get(0)?;
         let hex = CellIndex::try_from(cell)
-            .map_err(|e| anyhow::anyhow!("hotspots.parquet has an invalid H3 cell {cell}: {e}"))?
+            .map_err(|e| ExportError::Internal(anyhow::anyhow!("hotspots.parquet has an invalid H3 cell {cell}: {e}")))?
             .to_string();
         let (lat, lon): (f64, f64) = (r.get(1)?, r.get(2)?);
         let sat: String = r.get(6)?;

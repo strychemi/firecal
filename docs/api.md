@@ -52,7 +52,7 @@ Request (only `area` is required):
 |---|---|
 | Preset | `{ "preset": "parana-delta" }` |
 | Box | `{ "bbox": [minLon, minLat, maxLon, maxLat] }` |
-| Polygon | `{ "polygon": [[lon, lat], [lon, lat], ...] }` (closed or not) |
+| Polygon | `{ "polygon": [[lon, lat], [lon, lat], ...] }` (closed or not; 3 to 1,000 points) |
 | Circle | `{ "point": [lon, lat], "radius_km": 50 }` (64-sided polygon) |
 
 H3 takes each edge of an area the short way round the globe, so an area more than 180° of longitude wide would be read as the rest of the world. A box that wide (up to the whole world) is therefore filled as strips at most 90° wide. A polygon that wide is refused with a 400; use a box, or draw it in parts. An area more than 360° wide, or with a coordinate that is not a finite number, is refused.
@@ -126,7 +126,7 @@ Field rules:
     - years are treated as independent; runs of wet or dry years can make `p` look surer than it is.
 - Numbers are rounded: `value`, `lower`, `upper`, `baseline_value` to 2 decimals, `frp` to 1, `ratio` to 3, `percentile` to 1, trend `slope` and `pct_per_year` to 2, `p` to 4.
 
-Errors return HTTP 400 with `{ "error": "message" }`. When the server is busy (at most one search or export runs per CPU core; a request waits up to 10 s for its turn) or a search takes more than 30 s, it returns HTTP 503 with `{ "error": "message" }`; try again later or with a smaller area. The same applies to `/api/export.csv`.
+Invalid requests return HTTP 400 with `{ "error": "message" }`, the message saying what to fix. A failure on the server itself returns HTTP 500 with a generic `{ "error": "Something went wrong on the server. Please try again later." }`; the details are written to the server log, not sent to the client. When the server is busy (at most one search or export runs per CPU core; a request waits up to 10 s for its turn) or a search takes more than 30 s, it returns HTTP 503 with `{ "error": "message" }`; try again later or with a smaller area. The same applies to `/api/export.csv`.
 
 ## `POST /api/export.csv`
 

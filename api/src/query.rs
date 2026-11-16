@@ -55,6 +55,10 @@ fn round(x: f64, dp: i32) -> f64 {
     (x * f).round() / f
 }
 
+/// Most points a polygon may have (docs/api.md). Bounds the work one request can ask for; the app's share links
+/// already stop at 200. Same as MAX_POLYGON_POINTS in the Python reference.
+pub const MAX_POLYGON_POINTS: usize = 1000;
+
 pub(crate) fn ring(area: &Area, presets: &[Preset]) -> Result<Vec<(f64, f64)>> {
     let bbox = |b: &[f64; 4]| {
         let [x0, y0, x1, y1] = *b;
@@ -74,6 +78,9 @@ pub(crate) fn ring(area: &Area, presets: &[Preset]) -> Result<Vec<(f64, f64)>> {
         Area::Polygon { polygon } => {
             if polygon.len() < 3 {
                 bail!("polygon needs at least 3 points");
+            }
+            if polygon.len() > MAX_POLYGON_POINTS {
+                bail!("polygon has {} points; at most {MAX_POLYGON_POINTS} are allowed", polygon.len());
             }
             let mut r: Vec<(f64, f64)> = polygon.iter().map(|p| (p[0], p[1])).collect();
             if r.first() != r.last() {
@@ -642,6 +649,14 @@ mod tests {
     fn month(m: &str, value: f64) -> MonthOut {
         MonthOut { month: m.into(), source: "viirs".into(), value, lower: None, upper: None, raw: 0, detections: 0,
                    frp: 0.0, days: 31, days_with_data: 31, complete: true, in_progress: false }
+    }
+
+    #[test]
+    fn polygons_over_the_point_cap_are_refused() {
+        let poly = |n: usize| Area::Polygon { polygon: (0..n).map(|i| [-60.0 + i as f64 / 1000.0, -30.0 + (i % 2) as f64 / 100.0]).collect() };
+        assert!(ring(&poly(MAX_POLYGON_POINTS), &[]).is_ok());
+        let err = ring(&poly(MAX_POLYGON_POINTS + 1), &[]).unwrap_err().to_string();
+        assert!(err.contains("at most 1000"), "{err}");
     }
 
     #[test]

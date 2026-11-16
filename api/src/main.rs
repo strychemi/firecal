@@ -48,6 +48,27 @@ async fn slot(state: &Shared) -> Result<OwnedSemaphorePermit, ApiError> {
     }
 }
 
+/// What the client sees when something fails on the server; the details go to the log only.
+const INTERNAL: &str = "Something went wrong on the server. Please try again later.";
+
+fn internal(what: &str, e: impl std::fmt::Display) -> ApiError {
+    tracing::error!("{what}: {e:#}");
+    ApiError(StatusCode::INTERNAL_SERVER_ERROR, INTERNAL.into())
+}
+
+/// A failed search: invalid requests get their message back (400); a failure underneath (DuckDB, a file, encoding)
+/// is logged and answered with a generic 500, so no path or library detail reaches the client.
+fn query_error(e: anyhow::Error) -> ApiError {
+    let server_side = e
+        .chain()
+        .any(|c| c.is::<duckdb::Error>() || c.is::<std::io::Error>() || c.is::<serde_json::Error>());
+    if server_side {
+        internal("search failed", format!("{e:#}"))
+    } else {
+        ApiError(StatusCode::BAD_REQUEST, e.to_string())
+    }
+}
+
 fn too_slow() -> ApiError {
     ApiError(StatusCode::SERVICE_UNAVAILABLE, "This search took too long; try a smaller area.".into())
 }
@@ -84,14 +105,13 @@ async fn run_query(
     // encoding it outside would let another search start while this one still uses the core.
     let work = tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        let value = query::query(&data, &presets, max_hex, &req, &areas)
-            .map_err(|e| ApiError(StatusCode::BAD_REQUEST, e.to_string()))?;
-        serde_json::to_vec(&value).map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+        let value = query::query(&data, &presets, max_hex, &req, &areas).map_err(query_error)?;
+        serde_json::to_vec(&value).map_err(|e| internal("encoding the answer failed", e))
     });
     let body = tokio::time::timeout(WORK_WAIT, work)
         .await
         .map_err(|_| too_slow())?
-        .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))??;
+        .map_err(|e| internal("search task failed", e))??;
     Ok(([(axum::http::header::CONTENT_TYPE, "application/json")], body).into_response())
 }
 
@@ -140,7 +160,8 @@ async fn run_export(
             ApiError(StatusCode::NOT_FOUND, export::UNAVAILABLE.to_string()).into_response()
         }
         Ok(Err(export::ExportError::Bad(e))) => ApiError(StatusCode::BAD_REQUEST, format!("{e:#}")).into_response(),
-        Err(e) => ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Ok(Err(export::ExportError::Internal(e))) => internal("export failed", format!("{e:#}")).into_response(),
+        Err(e) => internal("export task failed", e).into_response(),
     }
 }
 
@@ -201,4 +222,26 @@ async fn main() -> Result<()> {
     tracing::info!("listening on http://{bind}");
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn server_failures_are_hidden_and_bad_requests_explained() {
+        // A DuckDB failure, even wrapped in context, is logged and answered generically.
+        let db = duckdb::Connection::open_in_memory().unwrap().execute_batch("SELECT * FROM read_parquet('/no/such/file.parquet')").unwrap_err();
+        let e = query_error(anyhow::Error::new(db).context("loading"));
+        assert_eq!(e.0, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(e.1, INTERNAL);
+        assert!(!e.1.contains("/no/such"));
+        // A file error too.
+        let io = std::io::Error::new(std::io::ErrorKind::NotFound, "/data/gold/v5/monthly_res4.parquet");
+        assert_eq!(query_error(io.into()).1, INTERNAL);
+        // An invalid request keeps its message.
+        let e = query_error(anyhow::anyhow!("polygon needs at least 3 points"));
+        assert_eq!(e.0, StatusCode::BAD_REQUEST);
+        assert_eq!(e.1, "polygon needs at least 3 points");
+    }
 }

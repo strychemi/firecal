@@ -30,6 +30,10 @@ class NoExport(Exception):
         super().__init__(self.MESSAGE)
 
 
+# Most points a polygon may have (docs/api.md); same as MAX_POLYGON_POINTS in the Rust API.
+MAX_POLYGON_POINTS = 1000
+
+
 def validation_entries(v: dict) -> dict:
     """validation.json for one study area -> meta's per-satellite scores. A satellite that could not be fitted
     (Antarctica) has no entry."""
@@ -63,6 +67,8 @@ def area_ring(area: dict, presets: dict) -> list[tuple[float, float]]:
         x0, y0, x1, y1 = area["bbox"]
         return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
     if "polygon" in area:
+        if len(area["polygon"]) > MAX_POLYGON_POINTS:
+            raise ValueError(f"polygon has {len(area['polygon'])} points; at most {MAX_POLYGON_POINTS} are allowed")
         ring = [tuple(p) for p in area["polygon"]]
         return ring if ring[0] == ring[-1] else ring + [ring[0]]
     if "point" in area:

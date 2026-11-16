@@ -67,6 +67,7 @@ BAD = [
     {"area": {"bbox": [-65.0, -30.0, -60.0, -26.0]}, "baseline": "mode"},
     {"area": {"polygon": [[-100, 0], [100, 0], [0, 10]]}},  # more than 180 degrees wide and not a box
     {"area": {"bbox": [-1e12, -1, 1e12, 1]}},  # more than 360 degrees wide: refused before splitting
+    {"area": {"polygon": [[-60 + i / 1000, -30 + (i % 2) / 100] for i in range(1001)]}},  # over the 1,000-point cap
 ]
 
 EXPORTS = [
