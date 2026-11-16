@@ -480,7 +480,7 @@
 							</p>
 							<div class="stack">
 								<button class="pbtn primary" type="button" onclick={() => downloadBlob(`${fileBase}-monthly.csv`, new Blob([monthsToCsv(data!.months)], { type: 'text/csv' }))}>
-									Download CSV ({data.months.length} months)
+									Monthly series CSV ({data.months.length} months)
 								</button>
 								{#if meta.export_limit != null}
 									<button class="pbtn" type="button" onclick={downloadHotspots} disabled={exporting} aria-describedby="hotspot-note">

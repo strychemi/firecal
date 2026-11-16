@@ -206,7 +206,7 @@ test('downloads match the API', async ({ page, request }) => {
 	await expect(sentence(page)).toHaveText(r.stats.sentence);
 	await panel(page, 'Data');
 
-	const [monthly] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download CSV/ }).click()]);
+	const [monthly] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Monthly series CSV/ }).click()]);
 	expect(monthly.suggestedFilename()).toBe('firecal-parana-delta-2020-08_2020-09-monthly.csv');
 	expect(await text(monthly)).toBe(monthsToCsv(r.months));
 
