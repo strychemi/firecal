@@ -119,12 +119,24 @@ Before a pull request, run all checks:
 mise run check      # or scripts/check.sh
 ```
 
-It runs everything on this machine, in about half a minute:
+It runs everything on this machine, in about 4–5 minutes:
 1. Type-checks and builds the frontend.
 2. Builds the API.
 3. Runs the whole pipeline on a small sample, then compares the API with the reference on it and runs the browser tests against the API serving the app.
 4. Does both again on the full published data.
 5. Does both again on a small sample of the global data (`pipeline/tests/fixture_global/`, cut from `data/global/gold` by its `make_sample.py` in seconds; skipped if there is no global data).
+
+While working, run only what the change needs, and the full check once before merging:
+
+| Change | Run |
+|---|---|
+| Docs only | nothing |
+| Rust API | `cd api && cargo test`, then `mise run check:quick` |
+| Frontend | `mise run web:check`, then `mise run check:quick` |
+| Pipeline | `mise run check:quick` |
+| Before merging | `mise run check` |
+
+`mise run check:quick` (`scripts/check.sh --quick`) runs steps 1–3 only, in about a minute: it skips the full data and the global sample.
 
 The sample is real FIRMS rows for a small box near the Paraná Delta, including recent near-real-time days. It's built from your local `data/` the first time (`--fresh-sample` rebuilds it) and is git-ignored, so no fire data goes into the repo. The pipeline and the API both read `FIRECAL_ROOT` to find it (`pipeline/tests/fixture/`). The script exits non-zero if any check fails.
 

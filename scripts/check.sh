@@ -11,14 +11,23 @@
 #   5. global   the same on a small sample of the published global data (pipeline/tests/fixture_global, cut
 #               from data/global/gold by make_sample.py; skipped without it)
 #
-# Usage: scripts/check.sh [--fresh-sample]    (--fresh-sample rebuilds the sample from data/)
+# Usage: scripts/check.sh [--fresh-sample] [--quick]
+#   --fresh-sample  rebuild the sample from data/
+#   --quick         stages 1-3 only (mise run check:quick), for while working; run all five before merging
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FIXTURE="$ROOT/pipeline/tests/fixture"
 API="$ROOT/api/target/release/firecal-api"
 FRESH=0
-[[ "${1:-}" == "--fresh-sample" ]] && FRESH=1
+QUICK=0
+for arg in "$@"; do
+    case "$arg" in
+        --fresh-sample) FRESH=1 ;;
+        --quick) QUICK=1 ;;
+        *) echo "Unknown option: $arg"; exit 2 ;;
+    esac
+done
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
 api_pid=""
@@ -82,6 +91,11 @@ for s in ingest cells fit publish; do
     (cd "$ROOT/pipeline" && FIRECAL_ROOT="$FIXTURE" uv run python -m firecal_pipeline "$s" > /dev/null)
 done
 against "$FIXTURE"
+
+if [[ $QUICK == 1 ]]; then
+    printf '\n\033[1mQuick checks passed\033[0m (stages 4-5 skipped; run mise run check before merging).\n'
+    exit 0
+fi
 
 step "4/5 full: parity and browser tests on the published data"
 if [[ -f "$ROOT/data/gold/CURRENT" ]]; then

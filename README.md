@@ -68,13 +68,15 @@ mise run web:build  # build the frontend
 mise run api        # serve the app at http://127.0.0.1:8080
 ```
 
-Before a pull request, run every check (about half a minute):
+Before merging, run every check (about 4–5 minutes):
 
 ```bash
 mise run check
 ```
 
 It builds everything, runs the pipeline on a small sample, compares the Rust API with an independent Python reference, and runs the browser tests, on the sample, the Argentina data and a global sample.
+
+While working, `mise run check:quick` runs the same on the sample only (about a minute); [docs/running.md](docs/running.md#6-checks) says which check each kind of change needs.
 
 ## Architecture
 
