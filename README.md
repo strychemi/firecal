@@ -10,6 +10,8 @@ NASA Space Apps Challenge 2026 Â· *Harmonization of MODIS and VIIRS Hot Spots* Â
 
 > The first visit after a quiet spell takes about 15 s while the data loads.
 
+**Status:** complete. Built for NASA Space Apps 2026 (submitted 15 November 2026). The repository is archived, so it's read-only, and the live app's data is not updated after 13 November 2026.
+
 ---
 
 ## The problem
